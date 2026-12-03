@@ -1,0 +1,90 @@
+# NouZardin admin (Sveltia CMS). Open /admin/ on the site.
+backend:
+  name: github
+  repo: nmoods/NouZardin
+  branch: main
+
+# Photos are saved in src/assets/products. Products link to them with a relative path,
+# which Astro needs to resize them and convert them to WebP.
+media_folder: /src/assets/products
+public_folder: /src/assets/products
+
+collections:
+  - name: products
+    label: Products
+    label_singular: Product
+    folder: src/content/products
+    # Relative to each product file: src/content/products/<category>/ up to src/assets/products.
+    media_folder: ../../../assets/products
+    public_folder: ../../../assets/products
+    path: '{{category}}/{{slug}}'
+    slug: '{{fields.slug}}'
+    extension: md
+    format: frontmatter
+    create: true
+    summary: '{{name}} (Rs {{price}})'
+    fields:
+      - { name: name, label: Name, widget: string }
+      - name: slug
+        label: Web address name
+        widget: string
+        hint: 'Lower case letters, numbers and dashes. Example: monstera-deliciosa. Do not change it after publishing.'
+        pattern: ['^[a-z0-9]+(-[a-z0-9]+)*$', 'Use lower case letters, numbers and dashes only']
+      - name: category
+        label: Category
+        widget: select
+        options:
+          - { label: Indoor plants, value: indoor-plants }
+          - { label: Outdoor plants, value: outdoor-plants }
+          - { label: Pots, value: pots }
+          - { label: Soil and fertiliser, value: soil-fertiliser }
+          - { label: Tools, value: tools }
+          - { label: Bundles, value: bundles }
+      - { name: price, label: Price in Rs, widget: number, value_type: int, min: 0 }
+      - name: images
+        label: Photos
+        label_singular: Photo
+        hint: The first photo is the main one.
+        widget: list
+        min: 1
+        field: { name: image, label: Photo, widget: image }
+      - { name: description, label: Short description, widget: text }
+      - name: stock
+        label: Stock
+        widget: select
+        default: in-stock
+        options:
+          - { label: In stock, value: in-stock }
+          - { label: Only a few left, value: low-stock }
+          - { label: Out of stock, value: out-of-stock }
+      - name: careLevel
+        label: Care level (plants only)
+        widget: select
+        required: false
+        options:
+          - { label: Easy, value: easy }
+          - { label: Moderate, value: moderate }
+          - { label: Expert, value: expert }
+      - name: light
+        label: Light (plants only)
+        widget: select
+        required: false
+        options:
+          - { label: Low light, value: low }
+          - { label: Bright indirect light, value: indirect }
+          - { label: Full sun, value: full-sun }
+      - name: water
+        label: Water (plants only)
+        widget: select
+        required: false
+        options:
+          - { label: Little water, value: low }
+          - { label: Water weekly, value: moderate }
+          - { label: Keep soil moist, value: high }
+      - { name: placeholder, label: Show the "Sample product" badge, widget: boolean, default: false }
+      - name: fr
+        label: French
+        widget: object
+        fields:
+          - { name: name, label: Name in French, widget: string }
+          - { name: description, label: Short description in French, widget: text }

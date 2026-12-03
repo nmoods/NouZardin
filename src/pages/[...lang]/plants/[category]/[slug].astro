@@ -1,0 +1,122 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../../../../layouts/Base.astro';
+import { ui, getLang, langPaths, localePath } from '../../../../i18n';
+import { formatRs } from '../../../../lib/cart';
+import { breadcrumbList } from '../../../../lib/seo';
+import { BUSINESS } from '../../../../config';
+
+export async function getStaticPaths() {
+  const products = await getCollection('products');
+  return langPaths().flatMap(({ params }) =>
+    products.map((product) => ({
+      params: { ...params, category: product.data.category, slug: product.id },
+      props: { product },
+    })),
+  );
+}
+
+const { product } = Astro.props;
+const { data } = product;
+const lang = getLang(Astro.params.lang);
+const t = ui[lang];
+const name = lang === 'fr' ? data.fr.name : data.name;
+const description = lang === 'fr' ? data.fr.description : data.description;
+const categoryName = t.categories[data.category].name;
+const path = `/plants/${data.category}/${product.id}/`;
+const url = new URL(localePath(lang, path), Astro.site).href;
+const ogImage = await getImage({ src: data.images[0], width: 1200, format: 'webp' });
+const crumbs = [
+  { name: t.product.home, path: localePath(lang, '/') },
+  { name: categoryName, path: localePath(lang, `/plants/${data.category}/`) },
+  { name, path: localePath(lang, path) },
+];
+const availability = {
+  'in-stock': 'https://schema.org/InStock',
+  'low-stock': 'https://schema.org/LimitedAvailability',
+  'out-of-stock': 'https://schema.org/OutOfStock',
+}[data.stock];
+const productLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name,
+  description,
+  sku: product.id,
+  category: categoryName,
+  image: new URL(ogImage.src, Astro.site).href,
+  brand: { '@type': 'Brand', name: BUSINESS.name },
+  offers: {
+    '@type': 'Offer',
+    url,
+    price: data.price,
+    priceCurrency: 'MUR',
+    availability,
+    itemCondition: 'https://schema.org/NewCondition',
+  },
+};
+const facts = [
+  data.careLevel && [t.product.careLevel, t.product.careLevels[data.careLevel]],
+  data.light && [t.product.light, t.product.lightLevels[data.light]],
+  data.water && [t.product.water, t.product.waterLevels[data.water]],
+].filter((fact) => !!fact);
+---
+
+<Base
+  lang={lang}
+  title={name}
+  description={description}
+  path={path}
+  ogImage={ogImage.src}
+  jsonLd={[productLd, breadcrumbList(Astro.site, crumbs)]}
+>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href={crumbs[0].path}>{crumbs[0].name}</a></li>
+      <li><a href={crumbs[1].path}>{crumbs[1].name}</a></li>
+      <li aria-current="page">{name}</li>
+    </ol>
+  </nav>
+  <article class="product">
+    <div class="product-media">
+      {
+        data.images.map((image, index) => (
+          <Image
+            src={image}
+            alt={index === 0 ? name : `${name} (${index + 1})`}
+            width={800}
+            height={800}
+            loading={index === 0 ? 'eager' : 'lazy'}
+            transition:name={index === 0 ? `p-${product.id}` : undefined}
+          />
+        ))
+      }
+    </div>
+    <div class="product-info">
+      {data.placeholder && <p><span class="badge">{t.product.sample}</span></p>}
+      <h1>{name}</h1>
+      <p class="price">{formatRs(data.price)}</p>
+      <p><span class="stock" data-stock={data.stock}>{t.product.stock[data.stock]}</span></p>
+      <p>{description}</p>
+      {
+        facts.length > 0 && (
+          <>
+            <h2 class="sr-only">{t.product.details}</h2>
+            <dl class="care">
+              {facts.map(([label, value]) => (
+                <div>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )
+      }
+      <button class="btn" type="button" data-add={product.id} disabled={data.stock === 'out-of-stock'}>
+        {t.product.add}
+      </button>
+      <p><a href={localePath(lang, '/cart/')}>{t.product.viewCart}</a></p>
+    </div>
+  </article>
+</Base>

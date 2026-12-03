@@ -1,0 +1,163 @@
+---
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/figtree';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Greenery from '../components/Greenery.astro';
+import Quote from '../components/Quote.astro';
+import { ui, localePath, LANGS, type Lang } from '../i18n';
+import { CATEGORIES, BUSINESS } from '../config';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** English path of this page, with leading and trailing slash. */
+  path: string;
+  jsonLd?: object[];
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const { lang, title, description, path, jsonLd = [], ogImage = '/og-default.png', noindex = false } = Astro.props;
+const t = ui[lang];
+const langNames: Record<Lang, string> = { en: 'English', fr: 'Français' };
+const abs = (p: string) => new URL(p, Astro.site).href;
+const canonical = abs(localePath(lang, path));
+const fullTitle = path === '/' ? title : `${title} | ${BUSINESS.name}`;
+// "<" is escaped so content can never close the script tag.
+const safeJson = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+const current = (href: string) => (path.startsWith(href) ? 'page' : undefined);
+const links = [
+  { href: '/guides/', label: t.nav.guides },
+  { href: '/delivery/', label: t.nav.delivery },
+  { href: '/contact/', label: t.nav.contact },
+];
+const shopLinks = CATEGORIES.map((category) => ({ href: `/plants/${category}/`, label: t.categories[category].name }));
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={abs(localePath('en', path))} />
+    <link rel="alternate" hreflang="fr" href={abs(localePath('fr', path))} />
+    <link rel="alternate" hreflang="x-default" href={abs(localePath('en', path))} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={BUSINESS.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs(ogImage)} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_MU' : 'fr_MU'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd.map((data) => <script type="application/ld+json" set:html={safeJson(data)} />)}
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.nav.skip}</a>
+    <header class="site-header">
+      <div class="wrap top">
+        <a class="logo" href={localePath(lang, '/')}>{BUSINESS.name}</a>
+        <nav class="main-nav" aria-label={t.nav.main}>
+          <ul>
+            {
+              links.map((link) => (
+                <li>
+                  <a href={localePath(lang, link.href)} aria-current={current(link.href)}>
+                    {link.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="actions">
+          <details class="lang">
+            <summary><span class="sr-only">{t.nav.language}:</span> {langNames[lang]}</summary>
+            <ul>
+              {
+                LANGS.map((code) => (
+                  <li>
+                    <a href={localePath(code, path)} lang={code} hreflang={code} aria-current={code === lang ? 'true' : undefined}>
+                      {langNames[code]}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </details>
+          <a class="cart-link" href={localePath(lang, '/cart/')}>{t.nav.cart} <span data-cart-count>0</span></a>
+        </div>
+      </div>
+      <nav class="shop-nav" aria-label={t.nav.shop}>
+        <ul class="wrap">
+          {
+            shopLinks.map((link) => (
+              <li>
+                <a class="chip" href={localePath(lang, link.href)} aria-current={current(link.href)}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+          {
+            // On phones the page links join this scrolling row, so nothing hides behind a menu button.
+            links.map((link) => (
+              <li class="more">
+                <a class="chip chip-plain" href={localePath(lang, link.href)} aria-current={current(link.href)}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+      <Greenery kind="corner" />
+      <Greenery kind="corner" low />
+      <slot />
+      {!noindex && <Quote lang={lang} path={path} />}
+    </main>
+    <Greenery kind="grass" />
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-mark" aria-hidden="true">{BUSINESS.name}</p>
+          <p>{t.tagline}.</p>
+          <p>© {new Date().getFullYear()} {BUSINESS.name}. {t.footer.rights}</p>
+        </div>
+        <nav aria-label={t.nav.shopTitle}>
+          <h2>{t.nav.shopTitle}</h2>
+          <ul>
+            {shopLinks.map((link) => <li><a href={localePath(lang, link.href)}>{link.label}</a></li>)}
+          </ul>
+        </nav>
+        <nav aria-label={t.nav.help}>
+          <h2>{t.nav.help}</h2>
+          <ul>
+            <li><a href={localePath(lang, '/about/')}>{t.nav.about}</a></li>
+            {links.map((link) => <li><a href={localePath(lang, link.href)}>{link.label}</a></li>)}
+            <li><a href={localePath(lang, '/cart/')}>{t.nav.cart}</a></li>
+            <li><a href="/admin/" rel="nofollow" data-astro-reload>{t.nav.admin}</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+    <div id="toast" class="toast" role="status" data-added={t.product.added} hidden>
+      <span></span>
+      <a href={localePath(lang, '/cart/')}>{t.product.viewCart}</a>
+    </div>
+    <script>
+      import '../scripts/cart-client';
+      import '../scripts/tilt';
+    </script>
+  </body>
+</html>

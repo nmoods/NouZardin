@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../../layouts/Base.astro';
+import ProductCard from '../../../../components/ProductCard.astro';
+import { ui, getLang, langPaths, localePath } from '../../../../i18n';
+import { CATEGORIES, type Category } from '../../../../config';
+import { breadcrumbList } from '../../../../lib/seo';
+
+export const getStaticPaths = () =>
+  langPaths().flatMap(({ params }) => CATEGORIES.map((category) => ({ params: { ...params, category } })));
+
+const lang = getLang(Astro.params.lang);
+const category = Astro.params.category as Category;
+const t = ui[lang];
+const { name, blurb } = t.categories[category];
+const path = `/plants/${category}/`;
+const products = (await getCollection('products')).filter((p) => p.data.category === category);
+const crumbs = [
+  { name: t.product.home, path: localePath(lang, '/') },
+  { name, path: localePath(lang, path) },
+];
+---
+
+<Base
+  lang={lang}
+  title={name}
+  description={t.category.description(name)}
+  path={path}
+  jsonLd={[breadcrumbList(Astro.site, crumbs)]}
+>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href={crumbs[0].path}>{crumbs[0].name}</a></li>
+      <li aria-current="page">{name}</li>
+    </ol>
+  </nav>
+  <h1>{name}</h1>
+  <p>{blurb}</p>
+  {
+    products.length ? (
+      <ul class="grid">
+        {products.map((product) => <ProductCard product={product} lang={lang} />)}
+      </ul>
+    ) : (
+      <p>{t.category.empty}</p>
+    )
+  }
+</Base>

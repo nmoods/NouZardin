@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ui, getLang, langPaths } from '../../i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang].about;
+---
+
+<Base lang={lang} title={t.title} description={t.description} path="/about/">
+  <article class="prose">
+    <h1>{t.title}</h1>
+    {t.body.map((paragraph) => <p>{paragraph}</p>)}
+  </article>
+</Base>

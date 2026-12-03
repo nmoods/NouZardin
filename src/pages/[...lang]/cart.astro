@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { ui, getLang, langPaths, localePath } from '../../i18n';
+import { DELIVERY_AREAS, WHATSAPP_NUMBER } from '../../config';
+import { formatRs } from '../../lib/cart';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang];
+const c = t.cart;
+const products = await getCollection('products');
+// Prices come from the catalogue at build time, never from localStorage.
+const cartData = {
+  whatsapp: WHATSAPP_NUMBER,
+  products: Object.fromEntries(
+    products.map((product) => [
+      product.id,
+      {
+        name: lang === 'fr' ? product.data.fr.name : product.data.name,
+        price: product.data.price,
+        url: localePath(lang, `/plants/${product.data.category}/${product.id}/`),
+      },
+    ]),
+  ),
+  areas: DELIVERY_AREAS,
+  strings: { qty: c.qty, remove: c.remove, errors: c.errors },
+};
+---
+
+<Base lang={lang} title={c.title} description={c.description} path="/cart/" noindex>
+  <h1>{c.title}</h1>
+  <noscript><p>{c.noscript}</p></noscript>
+  <div id="cart-root">
+    <div id="cart-empty" hidden>
+      <p>{c.empty}</p>
+      <p><a class="btn" href={localePath(lang, '/')}>{c.continue}</a></p>
+    </div>
+    <div id="cart-full" class="cart-layout" hidden>
+      <ul id="cart-lines" class="cart-lines"></ul>
+      <div class="panel">
+      <dl class="totals" aria-live="polite">
+        <dt>{c.subtotal}</dt>
+        <dd id="subtotal"></dd>
+        <dt>{c.delivery}</dt>
+        <dd id="delivery-fee"></dd>
+        <dt class="grand">{c.total}</dt>
+        <dd class="grand" id="total"></dd>
+      </dl>
+
+      <h2>{c.checkout}</h2>
+      <form id="checkout-form" novalidate>
+        <div id="form-errors" class="errors" role="alert"></div>
+        <div class="field">
+          <label for="name">{c.name}</label>
+          <input id="name" name="name" type="text" autocomplete="name" required />
+        </div>
+        <div class="field">
+          <label for="phone">{c.phone}</label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="phone-hint" required />
+          <p class="hint" id="phone-hint">{c.phoneHint}</p>
+        </div>
+        <div class="field">
+          <label for="area">{c.area}</label>
+          <select id="area" name="area" required>
+            <option value="">{c.chooseArea}</option>
+            {DELIVERY_AREAS.map((area) => <option value={area.name}>{area.name} ({formatRs(area.fee)})</option>)}
+          </select>
+        </div>
+        <fieldset>
+          <legend>{c.payment}</legend>
+          <label><input type="radio" name="payment" value="cod" checked /> {c.cod}</label>
+          <label><input type="radio" name="payment" value="juice" /> {c.juice}</label>
+        </fieldset>
+        <button class="btn" type="submit">{c.submit}</button>
+        <p class="hint">{c.note}</p>
+      </form>
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="cart-data" set:html={JSON.stringify(cartData).replace(/</g, '\\u003c')} />
+</Base>

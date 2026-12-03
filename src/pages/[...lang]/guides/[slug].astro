@@ -1,0 +1,66 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import ProductCard from '../../../components/ProductCard.astro';
+import { ui, localePath } from '../../../i18n';
+import { breadcrumbList } from '../../../lib/seo';
+
+export async function getStaticPaths() {
+  const guides = await getCollection('guides');
+  return guides.map((guide) => ({
+    params: { lang: guide.data.lang === 'en' ? undefined : guide.data.lang, slug: guide.data.guide },
+    props: { guide },
+  }));
+}
+
+const { guide } = Astro.props;
+const { data } = guide;
+const lang = data.lang;
+const t = ui[lang];
+const path = `/guides/${data.guide}/`;
+const { Content } = await render(guide);
+const related = (await getCollection('products')).filter((product) => data.products.includes(product.id));
+const crumbs = [
+  { name: t.product.home, path: localePath(lang, '/') },
+  { name: t.nav.guides, path: localePath(lang, '/guides/') },
+  { name: data.title, path: localePath(lang, path) },
+];
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: data.title,
+  description: data.description,
+  inLanguage: lang,
+  mainEntityOfPage: new URL(localePath(lang, path), Astro.site).href,
+};
+---
+
+<Base
+  lang={lang}
+  title={data.title}
+  description={data.description}
+  path={path}
+  jsonLd={[articleLd, breadcrumbList(Astro.site, crumbs)]}
+>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href={crumbs[0].path}>{crumbs[0].name}</a></li>
+      <li><a href={crumbs[1].path}>{crumbs[1].name}</a></li>
+      <li aria-current="page">{data.title}</li>
+    </ol>
+  </nav>
+  <article class="prose">
+    <h1>{data.title}</h1>
+    <Content />
+  </article>
+  {
+    related.length > 0 && (
+      <section aria-labelledby="related">
+        <h2 id="related">{t.guides.related}</h2>
+        <ul class="grid">
+          {related.map((product) => <ProductCard product={product} lang={lang} />)}
+        </ul>
+      </section>
+    )
+  }
+</Base>

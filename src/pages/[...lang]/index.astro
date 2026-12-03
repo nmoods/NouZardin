@@ -1,0 +1,119 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import Greenery from '../../components/Greenery.astro';
+import { ui, getLang, langPaths, localePath } from '../../i18n';
+import { CATEGORIES, WHATSAPP_NUMBER } from '../../config';
+import { formatRs } from '../../lib/cart';
+import { localBusiness } from '../../lib/seo';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang];
+const h = t.home;
+const products = await getCollection('products');
+const byCategory = CATEGORIES.map((category) => ({
+  category,
+  items: products.filter((p) => p.data.category === category),
+}));
+// One product per category keeps the home page short.
+const featured = byCategory.flatMap(({ items }) => items[0] ?? []);
+const lead = featured[0];
+const leadName = lead && (lang === 'fr' ? lead.data.fr.name : lead.data.name);
+const guides = (await getCollection('guides')).filter((guide) => guide.data.lang === lang);
+// Build-time season; cart-client.ts corrects it in the browser if the build is old.
+const summer = [10, 11, 0, 1, 2, 3].includes(new Date().getMonth());
+const seasons = [
+  { key: 'summer', title: h.summerTitle, text: h.summerText, hidden: !summer },
+  { key: 'winter', title: h.winterTitle, text: h.winterText, hidden: summer },
+];
+---
+
+<Base lang={lang} title={h.title} description={h.description} path="/" jsonLd={[localBusiness(Astro.site)]}>
+  <div class="bento">
+    <section class="hero">
+      <Greenery kind="plant" />
+      <h1>{h.heroTitle}</h1>
+      <p>{h.heroText}</p>
+      <a class="btn btn-sun" href={localePath(lang, '/plants/indoor-plants/')}>{h.cta}</a>
+    </section>
+
+    {
+      lead && (
+        <a class="tile tile-photo" href={localePath(lang, `/plants/${lead.data.category}/${lead.id}/`)}>
+          <Image src={lead.data.images[0]} alt="" width={640} height={800} loading="eager" />
+          <span class="label">
+            <span>{leadName}</span>
+            <span>{formatRs(lead.data.price)}</span>
+          </span>
+        </a>
+      )
+    }
+
+    <section class="tile tile-season">
+      <Greenery kind="flower" petals="#ffffff" centre="#cf3a1f" />
+      {
+        seasons.map((season) => (
+          <div data-season={season.key} hidden={season.hidden}>
+            <h2>{season.title}</h2>
+            <p>{season.text}</p>
+          </div>
+        ))
+      }
+      <p><a href={localePath(lang, '/guides/watering-in-summer/')}>{h.seasonLink}</a></p>
+    </section>
+
+    <section class="tile tile-order">
+      <Greenery kind="flower" petals="#f4c13d" centre="#1f6b45" />
+      <h2>{h.orderTitle}</h2>
+      <p>{h.orderText}</p>
+      <p><a href={`https://wa.me/${WHATSAPP_NUMBER}`} rel="noopener">{t.contact.whatsapp}</a></p>
+    </section>
+  </div>
+
+  <section aria-labelledby="shop-by">
+    <h2 id="shop-by"><Greenery kind="sprout" />{h.shopBy}</h2>
+    <ul class="index">
+      {
+        byCategory.map(({ category, items }) => (
+          <li>
+            <a href={localePath(lang, `/plants/${category}/`)}>
+              <span class="index-name">{t.categories[category].name}</span>
+              <span class="index-blurb">{t.categories[category].blurb}</span>
+              <span class="index-meta">{h.items(items.length)}</span>
+              {items[0] && <Image src={items[0].data.images[0]} alt="" width={176} height={176} />}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="featured">
+    <h2 id="featured"><Greenery kind="sprout" />{h.featured}</h2>
+    <ul class="grid">
+      {featured.map((product) => <ProductCard product={product} lang={lang} />)}
+    </ul>
+  </section>
+
+  <section aria-labelledby="guides">
+    <h2 id="guides"><Greenery kind="sprout" />{h.guidesTitle}</h2>
+    <ul class="index">
+      {
+        guides.map((guide) => (
+          <li>
+            <a href={localePath(lang, `/guides/${guide.data.guide}/`)}>
+              <span class="index-name">{guide.data.title}</span>
+              <span class="index-blurb">{guide.data.description}</span>
+              <span class="index-meta">{t.guides.read}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p><a href={localePath(lang, '/guides/')}>{h.allGuides}</a></p>
+  </section>
+</Base>

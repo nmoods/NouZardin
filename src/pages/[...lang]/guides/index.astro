@@ -1,0 +1,66 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { ui, getLang, langPaths, localePath } from '../../../i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang];
+const g = t.guides;
+const guides = (await getCollection('guides')).filter((guide) => guide.data.lang === lang);
+const titleOf = (slug: string) => guides.find((guide) => guide.data.guide === slug)?.data.title ?? slug;
+---
+
+<Base lang={lang} title={g.title} description={g.description} path="/guides/">
+  <h1>{g.title}</h1>
+  <p>{g.description}</p>
+
+  <ul class="index compact">
+    {
+      guides.map((guide) => (
+        <li>
+          <a href={localePath(lang, `/guides/${guide.data.guide}/`)}>
+            <span class="index-name">{guide.data.title}</span>
+            <span class="index-blurb">{guide.data.description}</span>
+            <span class="index-meta">{g.read}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2>{g.yearTitle}</h2>
+  <div class="split">
+    {
+      [g.summer, g.winter].map((season) => (
+        <section class="panel">
+          <h3>{season.title}</h3>
+          <ul class="tips">
+            {season.tips.map((tip) => <li>{tip}</li>)}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+
+  <h2>{g.fixTitle}</h2>
+  <div class="panel table-scroll">
+    <table>
+      <thead>
+        <tr>{g.fixHead.map((head) => <th scope="col">{head}</th>)}</tr>
+      </thead>
+      <tbody>
+        {
+          g.fixes.map((fix) => (
+            <tr>
+              <td>{fix.sign}</td>
+              <td>{fix.cause}</td>
+              <td><a href={localePath(lang, `/guides/${fix.guide}/`)}>{titleOf(fix.guide)}</a></td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</Base>

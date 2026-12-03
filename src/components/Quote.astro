@@ -1,0 +1,23 @@
+---
+// One nature quote per page, with a link to the shop. The page path picks the quote,
+// so each page keeps the same one between builds.
+import { ui, localePath, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  path: string;
+}
+
+const { lang, path } = Astro.props;
+const t = ui[lang];
+const seed = [...path].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+const quote = t.quotes[seed % t.quotes.length];
+---
+
+<figure class="quote">
+  <div>
+    <blockquote><p>{quote.text}</p></blockquote>
+    <figcaption>{quote.by}</figcaption>
+  </div>
+  <a class="btn btn-sun" href={localePath(lang, '/plants/indoor-plants/')}>{t.quoteCta}</a>
+</figure>

@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import DeliveryMap from '../../components/DeliveryMap.astro';
+import { ui, getLang, langPaths } from '../../i18n';
+import { DELIVERY_AREAS } from '../../config';
+import { formatRs } from '../../lib/cart';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang].delivery;
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: t.faq.map(({ q, a }) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+};
+---
+
+<Base lang={lang} title={t.title} description={t.description} path="/delivery/" jsonLd={[faqLd]}>
+  <h1>{t.title}</h1>
+  <p>{t.intro}</p>
+
+  <div class="split">
+    <section class="panel">
+      <h2>{t.areasTitle}</h2>
+      <table>
+        <thead>
+          <tr><th scope="col">{t.area}</th><th scope="col">{t.fee}</th></tr>
+        </thead>
+        <tbody>
+          {DELIVERY_AREAS.map((area) => <tr><td>{area.name}</td><td>{formatRs(area.fee)}</td></tr>)}
+        </tbody>
+      </table>
+    </section>
+    <DeliveryMap lang={lang} />
+  </div>
+
+  <h2>{t.faqTitle}</h2>
+  <div class="faq-grid">
+    {
+      t.faq.map(({ q, a }) => (
+        <section class="panel">
+          <h3>{q}</h3>
+          <p>{a}</p>
+        </section>
+      ))
+    }
+  </div>
+</Base>

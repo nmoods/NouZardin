@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import { ui, getLang, langPaths } from '../../i18n';
+import { BUSINESS, WHATSAPP_NUMBER } from '../../config';
+import { localBusiness } from '../../lib/seo';
+
+export const getStaticPaths = langPaths;
+
+const lang = getLang(Astro.params.lang);
+const t = ui[lang].contact;
+---
+
+<Base lang={lang} title={t.title} description={t.description} path="/contact/" jsonLd={[localBusiness(Astro.site)]}>
+  <article class="prose">
+    <h1>{t.title}</h1>
+    <p>{t.body}</p>
+    <p><a class="btn" href={`https://wa.me/${WHATSAPP_NUMBER}`} rel="noopener">{t.whatsapp}</a></p>
+    <dl class="facts">
+      <dt>{t.phone}</dt>
+      <dd><a href={`tel:${BUSINESS.phoneDisplay.replace(/\s/g, '')}`}>{BUSINESS.phoneDisplay}</a></dd>
+    </dl>
+    <p>{t.hours}</p>
+  </article>
+</Base>

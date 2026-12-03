@@ -1,0 +1,42 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Meter from './Meter.astro';
+import { formatRs } from '../lib/cart';
+import { ui, localePath, type Lang } from '../i18n';
+
+interface Props {
+  product: CollectionEntry<'products'>;
+  lang: Lang;
+}
+
+const { product, lang } = Astro.props;
+const { data } = product;
+const t = ui[lang].product;
+const name = lang === 'fr' ? data.fr.name : data.name;
+---
+
+<li>
+  <article class="pcard">
+    <a class="pcard-link" href={localePath(lang, `/plants/${data.category}/${product.id}/`)}>
+      <Image src={data.images[0]} alt={name} width={480} height={600} transition:name={`p-${product.id}`} />
+      <h3>{name}</h3>
+    </a>
+    <div class="pcard-foot">
+      <div>
+        <p class="price">{formatRs(data.price)}</p>
+        <p class="meters">
+          {data.light && <Meter kind="light" value={data.light} label={t.lightLevels[data.light]} />}
+          {data.water && <Meter kind="water" value={data.water} label={t.waterLevels[data.water]} />}
+        </p>
+      </div>
+      <button
+        class="add-round"
+        type="button"
+        data-add={product.id}
+        aria-label={t.addName(name)}
+        disabled={data.stock === 'out-of-stock'}>+</button
+      >
+    </div>
+  </article>
+</li>

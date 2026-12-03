@@ -1,0 +1,55 @@
+---
+// Stylised map of Mauritius with the delivery areas and a van driving between them.
+// The outline and pin positions are approximate drawings, not survey data.
+import { DELIVERY_AREAS } from '../config';
+import { formatRs } from '../lib/cart';
+import { ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const t = ui[Astro.props.lang].delivery;
+const island =
+  'M150 12C175 14 195 40 205 70 225 95 250 120 255 160 262 200 250 240 235 270 215 310 170 335 130 338 100 340 75 325 60 300 48 305 38 298 42 285 40 260 45 230 55 200 60 160 70 120 90 85 105 55 125 14 150 12Z';
+const positions: Record<string, [number, number]> = {
+  'Port Louis': [95, 120],
+  Pamplemousses: [128, 88],
+  'Rivière du Rempart': [185, 52],
+  Flacq: [225, 150],
+  Moka: [150, 160],
+  'Plaines Wilhems': [115, 200],
+  'Black River': [65, 240],
+  Savanne: [135, 310],
+  'Grand Port': [215, 260],
+};
+const route =
+  'M95 120C110 95 120 90 128 88S170 50 185 52 235 110 225 150 170 150 150 160 125 185 115 200 70 220 65 240 110 300 135 310 200 290 215 260';
+const pins = DELIVERY_AREAS.flatMap((area) => {
+  const at = positions[area.name];
+  return at ? [{ ...area, x: at[0], y: at[1] }] : [];
+});
+---
+
+<figure class="map">
+  <svg viewBox="0 0 340 352" role="img" aria-label={t.mapLabel}>
+    <path d={island} fill="#cfe3d2" stroke="#1f6b45" stroke-width="2" stroke-linejoin="round"></path>
+    <path d={route} fill="none" stroke="#1f6b45" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"></path>
+    {
+      pins.map((pin) => (
+        <g transform={`translate(${pin.x} ${pin.y})`}>
+          <circle r="4.5" fill="#fff" stroke="#17201b" stroke-width="2" />
+          <text class="map-name" x="9" y="1">{pin.name}</text>
+          <text class="map-fee" x="9" y="12">{formatRs(pin.fee)}</text>
+        </g>
+      ))
+    }
+    <g class="van" style={`offset-path:path('${route}')`}>
+      <rect x="-10" y="-8" width="13" height="10" rx="2" fill="#cf3a1f"></rect>
+      <path d="M3-5h5l3 4v3H3z" fill="#f4c13d"></path>
+      <circle cx="-5" cy="3" r="2.4" fill="#17201b"></circle>
+      <circle cx="6" cy="3" r="2.4" fill="#17201b"></circle>
+    </g>
+  </svg>
+  <figcaption>{t.mapCaption}</figcaption>
+</figure>
