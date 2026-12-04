@@ -158,6 +158,17 @@ const shopLinks = CATEGORIES.map((category) => ({ href: `/plants/${category}/`, 
     <script>
       import '../scripts/cart-client';
       import '../scripts/tilt';
+
+      // Tab icon: a tree grows from a seedling, holds, then repeats.
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const frames = ['🌱', '🌿', '🌳', '🌳', '🌳', '🌳'];
+        let tick = 0;
+        setInterval(() => {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${frames[tick++ % frames.length]}</text></svg>`;
+          // Looked up each tick: page transitions replace the <link>.
+          document.querySelector<HTMLLinkElement>('link[rel="icon"]')!.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        }, 700);
+      }
     </script>
   </body>
 </html>
